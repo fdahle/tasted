@@ -14,7 +14,7 @@ const or = (v, placeholder) => v || placeholder
 <template>
   <article class="card privacy">
     <h1>Privacy</h1>
-    <p class="muted">Last updated 4 December 2026</p>
+    <p class="muted">Last updated 7 December 2026</p>
 
     <p>
       Tasted is a small, non-commercial app for friends to keep track of the dishes they try. There are no ads, no
@@ -32,8 +32,9 @@ const or = (v, placeholder) => v || placeholder
     <ul>
       <li><b>Your account:</b> username, password (only as a secure hash, nobody can read it), when you joined and
         when you last used the app, who invited you, and the invite links you made. Needed to run your account.</li>
-      <li><b>Email (optional):</b> only stored once you confirm it, and only used to send you a link if you forget
-        your password. Nothing else is ever sent to it.</li>
+      <li><b>Email:</b> asked for when you sign up, so you can reset a forgotten password yourself (accounts from
+        before may have none). Only stored once you confirm it, and only used to send you that link. Nothing else is
+        ever sent to it.</li>
       <li><b>Display name and picture (optional):</b> what your friends see. The picture is one of the app’s dish
         illustrations, never a photo.</li>
       <li><b>Your food diary:</b> dishes you tried or want to try, dates, ratings, notes, places and hidden dishes,

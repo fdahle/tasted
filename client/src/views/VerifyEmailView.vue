@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api.js'
+import { resetSession } from '../session.js'
 
 // Opened from the confirmation email: /verify-email?token=… Works without being logged in.
 const route = useRoute()
@@ -12,6 +13,8 @@ onMounted(async () => {
   try {
     await api('/auth/verify-email', { method: 'POST', body: { token: String(route.query.token || '') } })
     done.value = true
+    // Looked up again on the next page, so the reminder to confirm it goes away.
+    resetSession()
   } catch (e) {
     error.value = e.message
   }

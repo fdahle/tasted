@@ -7,7 +7,7 @@ import { applyDiet } from '../diet.js'
 import { catchUpUntil } from '../catchup.js'
 import { sharesStats } from '../group.js'
 import { befriend, incomingCount } from '../friends.js'
-import { normalizeEmail, emailError, sendVerification, confirmEmail, sendReset, findToken, dropTokens } from '../account.js'
+import { normalizeEmail, emailError, sendVerification, confirmEmail, sendReset, findToken, dropTokens, profileOf } from '../account.js'
 
 const router = Router()
 
@@ -86,9 +86,11 @@ router.post('/register', async (req, res, next) => {
   const linkOwner = invite ? null : inviteLinkOwner(req.body.code)
   if (!invite && !linkOwner) return res.status(400).json({ error: 'This invite link is not valid (anymore). Ask for a new one.' })
   const username = String(req.body.username || '').trim()
-  // Optional; confirmed through a link before it's stored (account.js).
+  // Required for new accounts, so that people the admin doesn't know can reset a forgotten password themselves.
+  // Confirmed through a link before it's stored (account.js); the account works straight away.
   const email = normalizeEmail(req.body.email)
-  const err = usernameError(username) || passwordError(req.body.password) || (email && emailError(email))
+  const err = usernameError(username) || passwordError(req.body.password)
+    || (email ? emailError(email) : 'An email is needed, so you can reset a forgotten password yourself')
   if (err) return res.status(400).json({ error: err })
   if (byName(username)) return res.status(409).json({ error: 'That username is taken' })
   let hash
@@ -116,7 +118,7 @@ router.post('/register', async (req, res, next) => {
     return res.status(400).json({ error: 'This invite link is not valid (anymore). Ask for a new one.' })
   }
   applyDiet(user.id)
-  if (email) sendVerification(req, user, email)
+  sendVerification(req, user, email)
   setAuthCookie(res, user)
   res.json({ ok: true })
 })
@@ -182,8 +184,18 @@ router.get('/me', requireLogin, (req, res) => {
         + (SELECT COUNT(*) FROM feedback WHERE status = 'open')
         + (SELECT COUNT(*) FROM suggestions WHERE status = 'open') AS n`).get().n
     : 0
+  // emailState: confirmed, pending (a link is waiting to be clicked) or none, for the reminder on the home page.
+  const { email, pendingEmail } = profileOf(id)
+  const emailState = email ? 'confirmed' : pendingEmail ? 'pending' : 'none'
+  const emailNudgeOff = !!db.prepare("SELECT 1 FROM user_settings WHERE user_id = ? AND key = 'emailNudgeOff'").get(id)
   res.json({ loggedIn: true, id, username, isAdmin, mustChangePassword, welcomed, catchUpUntil: catchUpUntil(id), shareStats: sharesStats(id),
-    friendRequests: incomingCount(id), adminAlerts })
+    friendRequests: incomingCount(id), adminAlerts, emailState, emailNudgeOff })
+})
+
+// "Not now" on the reminder to add an email: it isn't shown again (Settings still offers it).
+router.post('/email-nudge-off', requireLogin, (req, res) => {
+  db.prepare("INSERT OR IGNORE INTO user_settings (user_id, key, value) VALUES (?, 'emailNudgeOff', '1')").run(req.user.id)
+  res.json({ ok: true })
 })
 
 // The welcome is shown once per account, on whichever device they log in first.

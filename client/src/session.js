@@ -5,7 +5,8 @@ import { api } from './api.js'
 // welcomed: they've seen the welcome. catchUpUntil: end of their catch-up hour (ms), while ticked dishes get no date.
 // shareStats: they share their stats with the group (and so can see the group's). friendRequests: waiting for them.
 // adminAlerts: things waiting for an admin (invite requests, reports, feedback, dishes to add).
-const LOGGED_OUT = { id: null, username: '', isAdmin: false, mustChangePassword: false, welcomed: false, catchUpUntil: null, shareStats: false, friendRequests: 0, adminAlerts: 0 }
+// emailState: confirmed, pending or none; emailNudgeOff: they said "Not now" to adding one.
+const LOGGED_OUT = { id: null, username: '', isAdmin: false, mustChangePassword: false, welcomed: false, catchUpUntil: null, shareStats: false, friendRequests: 0, adminAlerts: 0, emailState: 'none', emailNudgeOff: false }
 export const me = reactive({ ...LOGGED_OUT })
 
 let lastLoaded = 0
@@ -20,6 +21,11 @@ export const clearMe = () => Object.assign(me, LOGGED_OUT)
 export function markWelcomed() {
   me.welcomed = true
   api('/auth/welcomed', { method: 'POST' }).catch(() => {})
+}
+
+export function dismissEmailNudge() {
+  me.emailNudgeOff = true
+  api('/auth/email-nudge-off', { method: 'POST' }).catch(() => {})
 }
 
 export async function setCatchUp(on) {

@@ -116,7 +116,7 @@ const saveRename = u => run(async () => {
 })
 const tempPassword = ref(null)
 const resetPassword = u => run(async () => {
-  if (!confirm(`Reset the password of ${u.username}? They get logged out everywhere and need the temporary password you get now.`)) return
+  if (!confirm(`Reset the password of ${u.username}? They get logged out everywhere and need the temporary password you get now.\n\nOnly do this for someone you know: otherwise you may be handing their account to someone else. People with an email can use “Forgot password?” instead.`)) return
   const { password } = await api(`/admin/users/${u.id}/reset-password`, { method: 'POST' })
   tempPassword.value = { user: u.username, password }
   await load()

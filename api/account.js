@@ -2,8 +2,9 @@ import { randomBytes, createHash } from 'crypto'
 import db from './db.js'
 import { sendMail, appUrl } from './mail.js'
 
-// Your own account details, all optional. An email is only for resetting a forgotten password: it's stored once
-// confirmed through a link (until then it waits in email_tokens), and nothing else is sent to it.
+// Your own account details. An email is asked for when signing up (accounts from before may have none) and is
+// only for resetting a forgotten password: it's stored once confirmed through a link (until then it waits in
+// email_tokens), and nothing else is sent to it.
 // The display name and avatar (a dish's illustration) are what friends see.
 
 const hash = t => createHash('sha256').update(String(t)).digest('hex')

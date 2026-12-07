@@ -10,6 +10,7 @@ import WorldMap from '../components/WorldMap.vue'
 import DishRow from '../components/DishRow.vue'
 import TagFilter from '../components/TagFilter.vue'
 import WelcomeModal from '../components/WelcomeModal.vue'
+import EmailNudge from '../components/EmailNudge.vue'
 
 const cuisines = ref([])
 const stats = ref(null)
@@ -120,6 +121,7 @@ function tapSpot(c) {
   <p v-if="error" class="error">{{ error }}</p>
 
   <WelcomeModal v-if="showWelcome" @close="markWelcomed" />
+  <EmailNudge v-else />
 
   <LevelCard v-if="stats" :stats="stats" compact />
 

@@ -1,11 +1,14 @@
 <script setup>
 import { ref, watch, onMounted } from 'vue'
 import { api } from '../api.js'
+import { me } from '../session.js'
 import Avatar from './Avatar.vue'
 
-// Settings → You: what friends see (display name, a dish as picture) and an optional email for password resets
+// Settings → You: what friends see (display name, a dish as picture) and the email for password resets
 // (api/account.js). A new email is only saved once it's confirmed through the link sent to it.
 const profile = ref(null)
+// Keeps the reminder on the home page (EmailNudge) in step with what's done here.
+watch(profile, p => { if (p) me.emailState = p.email ? 'confirmed' : p.pendingEmail ? 'pending' : 'none' })
 const error = ref('')
 const saved = ref('')
 const name = ref('')
@@ -128,7 +131,7 @@ const removeEmail = () => confirm('Remove your email? Then you can’t reset a f
     <span v-if="saved === 'name'" class="ok small">✓ Saved</span>
 
     <div class="field email">
-      <span>Email <span class="muted">(optional; only for resetting a forgotten password)</span></span>
+      <span>Email <span class="muted">(only for resetting a forgotten password)</span></span>
       <template v-if="!editingEmail">
         <div v-if="profile.email" class="row">
           <span class="grow">✓ {{ profile.email }}</span>
