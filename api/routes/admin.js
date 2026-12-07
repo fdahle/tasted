@@ -3,9 +3,10 @@ import bcrypt from 'bcryptjs'
 import { statSync, existsSync } from 'fs'
 import { join } from 'path'
 import db, { DATA_DIR } from '../db.js'
-import { checkMail, mailStatus } from '../mail.js'
+import { checkMail, mailStatus, appUrl } from '../mail.js'
 import { requireAdmin } from '../middleware/auth.js'
-import { createInvite, listInvites, inviteNote, setInviteLimit, clearInviteAsk, dropAnsweredAsks, DEFAULT_INVITES } from '../invites.js'
+import { createInvite, listInvites, inviteNote, setInviteLimit, clearInviteAsk, dropAnsweredAsks, DEFAULT_INVITES,
+  inviteLinkOf, newInviteLink, dropInviteLink } from '../invites.js'
 import { temporaryPassword } from '../users.js'
 
 const router = Router()
@@ -95,6 +96,15 @@ router.delete('/users/:id', (req, res) => {
 
 // Everyone's invites (each person sees their own under /api/invites).
 router.get('/invites', (_req, res) => res.json(listInvites()))
+
+// The admin's lasting invite link (invites.js): shown again any time, renewed (the old one stops working) or turned off.
+const inviteLinkOut = (req, token) => ({ url: token ? `${appUrl(req)}/register?code=${token}` : null })
+router.get('/invite-link', (req, res) => res.json(inviteLinkOut(req, inviteLinkOf(req.user.id))))
+router.post('/invite-link', (req, res) => res.json(inviteLinkOut(req, newInviteLink(req.user.id))))
+router.delete('/invite-link', (req, res) => {
+  dropInviteLink(req.user.id)
+  res.json(inviteLinkOut(req, null))
+})
 
 router.post('/invites', (req, res) => res.status(201).json(createInvite(req.user.id, inviteNote(req.body))))
 

@@ -62,7 +62,6 @@ h1 { font-size: 1.4rem; }
 .public-map { margin-top: .75rem; }
 .cuisines-head { justify-content: space-between; gap: .5rem; }
 .about { text-align: center; margin: 1.5rem 0 .5rem; }
-.inline-link { text-decoration: underline; }
 .badges { margin-top: .75rem; }
 .badges h3 { margin: 0 0 .3rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .6rem; }

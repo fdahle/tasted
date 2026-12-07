@@ -359,5 +359,4 @@ h3, section p { margin: 0; }
 .ok { color: var(--green-dark); }
 .small { font-size: .8rem; }
 a.btn { display: inline-block; }
-.inline-link { text-decoration: underline; }
 </style>

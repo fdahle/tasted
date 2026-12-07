@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { api } from '../api.js'
 import { me } from '../session.js'
 import { ago, daysLeft } from '../util.js'
+import InviteLinkCard from './InviteLinkCard.vue'
 
 // Invite links: everyone has this in Settings for their own invites; admins also get it in the Users tab,
 // listing everyone's (admin). The code is only shown right after creating it (the server keeps just a hash).
@@ -64,6 +65,7 @@ async function copy(text, what) {
 <template>
   <section class="card block">
     <h3>Invite a friend</h3>
+    <InviteLinkCard v-if="admin" />
     <p class="muted">Creates a link for one person. It works once and for 7 days, and you’re friends on Tasted straight away.</p>
     <p v-if="quota && quota.limit !== null" class="quota">
       <b>{{ quota.used }} of {{ quota.limit }}</b> invites used

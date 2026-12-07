@@ -3,10 +3,9 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api.js'
 import { me, loadMe, session } from '../session.js'
-import WorldMap from '../components/WorldMap.vue'
 
 // What logged-out visitors of tasted.world see (and where link previews lead). Tasted is invite-only, so
-// there's no sign-up here: just what it is, an example map, and the way in. The illustrations are copies in
+// there's no sign-up here: just what it is and the way in. The illustrations are 400×300 copies in
 // client/public/welcome, since /images needs a login.
 const overview = ref(null)
 const router = useRouter()
@@ -18,22 +17,41 @@ onMounted(async () => {
   overview.value = await api('/public/overview').catch(() => null)
 })
 
-// An example traveller's map: a share of each of these cuisines tried (the rest untouched).
-const EXAMPLE = {
-  Italian: .7, Japanese: .5, Mexican: .6, Thai: .4, Indian: .35, French: .45, Spanish: .3, Greek: .55, Vietnamese: .25,
-  Turkish: .2, Chinese: .3, Korean: .2, American: .4, German: .5, Peruvian: .1, Moroccan: .15, Ethiopian: .1,
-  Lebanese: .25, Portuguese: 1, British: .3, Brazilian: .1, Indonesian: .1, Georgian: .2, Australian: .15,
-}
-const example = computed(() => (overview.value?.cuisines ?? []).map(c => ({
-  ...c, tried: Math.round((EXAMPLE[c.name] ?? 0) * c.total),
-})))
 const dishes = computed(() => overview.value ? `${(Math.floor(overview.value.dishes / 100) * 100).toLocaleString('en')}+` : '3,000+')
 const cuisines = computed(() => overview.value?.cuisines.length ?? 120)
 
-const PICTURES = [
-  ['ramen-tonkotsu', 'Tonkotsu ramen'], ['tacos-al-pastor', 'Tacos al pastor'], ['pizza-margherita', 'Pizza margherita'],
-  ['masala-dosa', 'Masala dosa'], ['pho-bo', 'Phở bò'], ['baklava', 'Baklava'],
+// Well-known dishes from around the world; each visit shows 6 of them, from 6 different cuisines.
+// [file in client/public/welcome, caption, cuisine]
+const POOL = [
+  ['spaghetti-alla-carbonara', 'Spaghetti carbonara', 'italian'], ['pizza-margherita', 'Pizza margherita', 'italian'],
+  ['risotto-alla-milanese', 'Risotto alla milanese', 'italian'], ['croissant', 'Croissant', 'french'],
+  ['ratatouille', 'Ratatouille', 'french'], ['paella-valenciana', 'Paella valenciana', 'spanish'],
+  ['tortilla-espanola', 'Tortilla española', 'spanish'], ['pastel-de-nata', 'Pastel de nata', 'portuguese'],
+  ['moussaka', 'Moussaka', 'greek'], ['doner', 'Döner', 'turkish'], ['baklava', 'Baklava', 'turkish'],
+  ['butter-chicken', 'Butter chicken', 'indian'], ['masala-dosa', 'Masala dosa', 'indian'], ['dim-sum', 'Dim sum', 'chinese'],
+  ['mapo-tofu', 'Mapo tofu', 'chinese'], ['sushi-nigiri', 'Nigiri sushi', 'japanese'],
+  ['ramen-tonkotsu', 'Tonkotsu ramen', 'japanese'], ['bibimbap', 'Bibimbap', 'korean'], ['pad-thai', 'Pad thai', 'thai'],
+  ['pho-bo', 'Phở bò', 'vietnamese'], ['cheeseburger', 'Cheeseburger', 'american'], ['poutine', 'Poutine', 'canadian'],
+  ['tacos-al-pastor', 'Tacos al pastor', 'mexican'], ['ceviche', 'Ceviche', 'peruvian'], ['feijoada', 'Feijoada', 'brazilian'],
+  ['poke', 'Poke', 'hawaiian'], ['wiener-schnitzel', 'Wiener schnitzel', 'austrian'], ['cheese-fondue', 'Cheese fondue', 'swiss'],
+  ['fish-and-chips', 'Fish and chips', 'british'], ['stroopwafel', 'Stroopwafel', 'dutch'],
+  ['moules-frites', 'Moules-frites', 'belgian'], ['kottbullar', 'Köttbullar', 'swedish'], ['pierogi', 'Pierogi', 'polish'],
+  ['goulash-gulyas', 'Goulash', 'hungarian'], ['borscht', 'Borscht', 'ukrainian'], ['pelmeni', 'Pelmeni', 'russian'],
+  ['hummus', 'Hummus', 'lebanese'], ['shakshuka', 'Shakshuka', 'israeli'], ['khachapuri-adjaruli', 'Khachapuri', 'georgian'],
+  ['chicken-tagine', 'Chicken tagine', 'moroccan'], ['injera', 'Injera', 'ethiopian'], ['jollof-rice', 'Jollof rice', 'nigerian'],
+  ['rendang', 'Rendang', 'indonesian'], ['hainanese-chicken-rice', 'Hainanese chicken rice', 'singaporean'],
+  ['jerk-chicken', 'Jerk chicken', 'jamaican'], ['asado', 'Asado', 'argentinian'],
 ]
+function pick(n) {
+  const shuffled = [...POOL]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+  }
+  const seen = new Set()
+  return shuffled.filter(([, , cuisine]) => !seen.has(cuisine) && seen.add(cuisine)).slice(0, n)
+}
+const pictures = pick(6)
 </script>
 
 <template>
@@ -53,7 +71,7 @@ const PICTURES = [
     </header>
 
     <div class="pictures">
-      <figure v-for="[file, name] in PICTURES" :key="file">
+      <figure v-for="[file, name] in pictures" :key="file">
         <img :src="`/welcome/${file}.webp`" :alt="name" width="400" height="300" loading="lazy" />
         <figcaption>{{ name }}</figcaption>
       </figure>
@@ -78,10 +96,8 @@ const PICTURES = [
       </div>
     </section>
 
-    <WorldMap v-if="example.length" :cuisines="example" title="An example map" class="map" />
-
     <footer class="muted small">
-      No ads, no tracking. <router-link to="/privacy">Privacy</router-link>
+      No ads, no tracking. <router-link to="/privacy" class="inline-link">Privacy</router-link>
     </footer>
   </div>
 </template>

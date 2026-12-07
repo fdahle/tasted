@@ -57,7 +57,7 @@ async function submit() {
     </template>
     <p v-else-if="valid === false" class="muted">This invite link is not valid (anymore). Ask the person who sent it for a new one.</p>
     <router-link to="/login" class="muted center">Already have an account? Log in</router-link>
-    <router-link to="/privacy" class="muted center">Privacy</router-link>
+    <router-link to="/privacy" class="muted center inline-link">Privacy</router-link>
   </form>
 </template>
 

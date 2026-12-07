@@ -74,3 +74,33 @@ export const listInvites = (createdBy = null) => db.prepare(`
 `).all({ by: createdBy })
 
 export const inviteNote = body => String(body?.note || '').trim().slice(0, 100)
+
+// Admins can also have one lasting invite link (user_settings 'inviteLink'), for inviting people without making
+// a link each time: it works for anyone who has it, as often as it's used, until it's renewed or turned off.
+// Kept in plain text like the friend link, so it can be shown again. Whoever registers through it becomes the
+// admin's friend, and it's recorded as a used invite ("Invite link"), so it shows who invited them.
+const LINK = "SELECT value FROM user_settings WHERE user_id = ? AND key = 'inviteLink'"
+export const inviteLinkOf = uid => db.prepare(LINK).get(uid)?.value ?? null
+
+export function newInviteLink(uid) {
+  const token = randomBytes(16).toString('base64url')
+  db.prepare("INSERT INTO user_settings (user_id, key, value) VALUES (?, 'inviteLink', ?) ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value")
+    .run(uid, token)
+  return token
+}
+
+export const dropInviteLink = uid => db.prepare("DELETE FROM user_settings WHERE user_id = ? AND key = 'inviteLink'").run(uid)
+
+// The admin whose lasting link this is, or null (also once they're no longer an admin, or suspended).
+export const inviteLinkOwner = code =>
+  typeof code === 'string' && code.length >= 16
+    ? db.prepare(`
+        SELECT u.id FROM user_settings s JOIN users u ON u.id = s.user_id
+        WHERE s.key = 'inviteLink' AND s.value = ? AND u.is_admin = 1 AND u.suspended_at IS NULL
+      `).get(code)?.id ?? null
+    : null
+
+export const recordLinkInvite = (owner, uid) => db.prepare(`
+  INSERT INTO invites (code_hash, note, created_by, created_at, expires_at, used_by, used_at)
+  VALUES (?, 'Invite link', ?, datetime('now'), datetime('now'), ?, datetime('now'))
+`).run(hash(randomBytes(16).toString('base64url')), owner, uid)

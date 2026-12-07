@@ -2,7 +2,7 @@ import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import db from '../db.js'
 import { requireLogin, setAuthCookie, clearAuthCookie } from '../middleware/auth.js'
-import { findInvite, dropAnsweredAsks } from '../invites.js'
+import { findInvite, dropAnsweredAsks, inviteLinkOwner, recordLinkInvite } from '../invites.js'
 import { applyDiet } from '../diet.js'
 import { catchUpUntil } from '../catchup.js'
 import { sharesStats } from '../group.js'
@@ -77,12 +77,14 @@ router.post('/login', async (req, res, next) => {
 
 // Lets the register page say straight away whether a link still works.
 router.get('/invite/:code', (req, res) => {
-  res.json({ valid: !!findInvite(req.params.code) })
+  res.json({ valid: !!(findInvite(req.params.code) || inviteLinkOwner(req.params.code)) })
 })
 
 router.post('/register', async (req, res, next) => {
+  // A single-use invite, or an admin's lasting invite link.
   const invite = findInvite(req.body.code)
-  if (!invite) return res.status(400).json({ error: 'This invite link is not valid (anymore). Ask for a new one.' })
+  const linkOwner = invite ? null : inviteLinkOwner(req.body.code)
+  if (!invite && !linkOwner) return res.status(400).json({ error: 'This invite link is not valid (anymore). Ask for a new one.' })
   const username = String(req.body.username || '').trim()
   // Optional; confirmed through a link before it's stored (account.js).
   const email = normalizeEmail(req.body.email)
@@ -100,11 +102,14 @@ router.post('/register', async (req, res, next) => {
   let user
   try {
     user = createUser(username, hash)
-    // Only one registration per invite, even if two arrive at the same time.
-    const used = db.prepare("UPDATE invites SET used_by = ?, used_at = datetime('now') WHERE id = ? AND used_at IS NULL").run(user.id, invite.id)
-    if (!used.changes) throw new Error('invite used')
+    if (invite) {
+      // Only one registration per invite, even if two arrive at the same time.
+      const used = db.prepare("UPDATE invites SET used_by = ?, used_at = datetime('now') WHERE id = ? AND used_at IS NULL").run(user.id, invite.id)
+      if (!used.changes) throw new Error('invite used')
+    } else recordLinkInvite(linkOwner, user.id)
     // Whoever invited you is your friend from the start.
-    if (invite.created_by) befriend(invite.created_by, user.id)
+    const inviter = invite ? invite.created_by : linkOwner
+    if (inviter) befriend(inviter, user.id)
     db.exec('COMMIT')
   } catch {
     db.exec('ROLLBACK')

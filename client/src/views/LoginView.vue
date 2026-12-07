@@ -71,7 +71,7 @@ async function submit() {
     </template>
     <p v-else class="muted">
       If that account has a confirmed email, a link is on its way. It works for 1 hour; check your spam folder too.
-      No email on your account? Ask whoever runs Tasted (see <router-link to="/privacy">Privacy</router-link>) for a temporary password.
+      No email on your account? Ask whoever runs Tasted (see <router-link to="/privacy" class="inline-link">Privacy</router-link>) for a temporary password.
     </p>
     <button type="button" class="link muted hint" @click="forgot = false; forgotSent = false; error = ''">← Back to log in</button>
   </form>
@@ -86,7 +86,7 @@ async function submit() {
     <button class="btn primary" :disabled="busy">{{ setupRequired ? 'Create account' : 'Log in' }}</button>
     <button v-if="!setupRequired" type="button" class="link muted hint" @click="forgot = true; error = ''">Forgot password?</button>
     <p v-if="!setupRequired" class="muted hint">New here? You need an invite link from a friend on Tasted.</p>
-    <router-link to="/privacy" class="muted hint">Privacy</router-link>
+    <router-link to="/privacy" class="muted hint inline-link">Privacy</router-link>
   </form>
 </template>
 
