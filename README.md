@@ -1,7 +1,6 @@
 # Tasted
 
-Live at [tasted.world](https://tasted.world). Formerly called Foodio; only the repo's name still says so.
-
+Live at [tasted.world](https://tasted.world).
 Track the dishes you've tried from 120 cuisines around the world, with a progress map, ratings, notes, badges and levels.
 
 ## Run
